@@ -180,6 +180,9 @@ def arena(d,w,aim):
             d.line(enemy.x-8,enemy.y+4,enemy.x-1,enemy.y,c);d.line(enemy.x+1,enemy.y,enemy.x+8,enemy.y+4,c)
             if enemy.armor:ring(d,enemy.x,enemy.y,23,BLUE)
             if enemy.stun>0:ring(d,enemy.x,enemy.y,26,PURPLE)
+            if enemy.windup>0:
+                dotted(d,enemy.pos,enemy.aim,GOLD,12)
+                ring(d,enemy.x,enemy.y,29,GOLD)
         if w.boss:
             boss=w.boss;c=ORANGE if boss.exposed>0 else RED
             if boss.hp<=0:c=MUTED

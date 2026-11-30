@@ -161,7 +161,7 @@ class CampaignRules:
         candidates += [a for a in self.machines.values() if a is not m and a.state in ('empty','stun')]
         for obj in candidates:
             dist=distance(m.pos,obj.pos)
-            if not 35<dist<290:continue
+            if not 0<dist<290:continue
             ux,uy=unit(obj.x-m.x,obj.y-m.y)
             if ux*direction[0]+uy*direction[1]<.57:continue
             if not clear_path(m.pos,obj.pos,2,self.walls):continue
@@ -170,9 +170,10 @@ class CampaignRules:
                 dx,dy=ux*265,uy*265
                 if hasattr(obj,'vx'):obj.vx,obj.vy=dx,dy
                 else:self.move(obj,ux*48,uy*48,obj.radius)
-            elif dist>m.radius+obj.radius+10:
+            elif dist>m.radius+obj.radius-2:
                 mass=WEIGHTS.get(getattr(obj,'kind',''),getattr(obj,'weight',1)) or 1
-                self.move(obj,-ux*220/max(1,mass)*self.step_dt,-uy*220/max(1,mass)*self.step_dt,obj.radius)
+                travel=min(220/max(1,mass)*self.step_dt, dist-(m.radius+obj.radius-2))
+                self.move(obj,-ux*travel,-uy*travel,obj.radius)
             if not repel and hasattr(obj,'stun'):obj.stun=max(obj.stun,.08)
 
     def ram_contacts(self,m):
@@ -253,6 +254,9 @@ class CampaignRules:
             d.stun=max(0,d.stun-dt);d.cooldown-=dt;d.phase+=dt
             if abs(d.vx)+abs(d.vy)>1:
                 self.move(d,d.vx*dt,d.vy*dt,d.radius);d.vx*=max(0,1-3*dt);d.vy*=max(0,1-3*dt)
+            # Metal bodies remain dangerous even when magnetized or webbed.
+            if distance(self.pos,d.pos)<self.radius+d.radius:self.hurt()
+            if d.stun>0:d.windup=0.
             if d.stun<=0:
                 target=(d.anchor[0]+math.cos(d.phase*1.3)*42,d.anchor[1]+math.sin(d.phase*1.3)*32)
                 if d.mode=='seek':target=self.pos
@@ -265,8 +269,12 @@ class CampaignRules:
                 ux,uy=unit(target[0]-d.x,target[1]-d.y)
                 if distance(target,d.pos)>3:self.move(d,ux*speed*dt,uy*speed*dt,d.radius)
                 if distance(self.pos,d.pos)<self.radius+d.radius:self.hurt()
-                if d.cooldown<=0:
-                    self.fire(d.pos,self.pos,'enemy','drone');d.cooldown=4.2
+                if d.windup>0:
+                    d.windup=max(0.,d.windup-dt)
+                    if d.windup<=0:
+                        self.fire(d.pos,d.aim,'enemy','drone');d.cooldown=2.4
+                elif d.cooldown<=0 and clear_path(d.pos,self.pos,2,self.walls):
+                    d.aim=self.pos;d.windup=.65
         for crate in self.crates:
             if not crate.alive:continue
             if abs(crate.vx)+abs(crate.vy)>1:
@@ -291,4 +299,10 @@ class CampaignRules:
                     # generous warning rather than a denser bullet curtain.
                     p=(clamp(self.x+90,80,1030),clamp(self.y+60,180,620))
                     self.reserve_bomb(boss.pos,p,'enemy',3.5,60)
-                boss.cooldown=5.5
+                # Aimed fan complements delayed ground strikes; gaps remain
+                # traversable and projectiles are stopped by ordinary cover.
+                angle=math.atan2(self.y-boss.y,self.x-boss.x)
+                for offset in (-.28,0.,.28):
+                    target=(boss.x+math.cos(angle+offset)*300,boss.y+math.sin(angle+offset)*300)
+                    self.fire(boss.pos,target,'enemy','guardian')
+                boss.cooldown=4.8

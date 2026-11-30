@@ -22,7 +22,9 @@ class Drone:
     mode: str = 'patrol'
     hp: int = 1
     stun: float = 0.
-    cooldown: float = 4.
+    cooldown: float = 2.4
+    windup: float = 0.
+    aim: tuple = (0., 0.)
     phase: float = 0.
     vx: float = 0.
     vy: float = 0.
