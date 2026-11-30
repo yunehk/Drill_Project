@@ -238,8 +238,8 @@ def arena(d,w,aim):
                 d.line(wx-ux*65,wy-uy*65,wx+ux*65,wy+uy*65,PURPLE)
             d.text(wx-35,wy+75,f'웹 {remaining:.1f}s',PURPLE,14)
         for shot in w.shots:
-            if shot.owner in ('edge_arrow','reflected_arrow'):
-                c=CYAN if shot.team=='player' else GOLD
+            if shot.owner=='edge_arrow':
+                c=GOLD
                 length=math.hypot(shot.vx,shot.vy) or 1;ux,uy=shot.vx/length,shot.vy/length
                 x,y=shot.x,shot.y
                 d.line(x-ux*28,y-uy*28,x,y,c)
@@ -269,7 +269,7 @@ def hud(d,w,paused=False,help_open=False,muted=False,shake=True):
     d.text(465,742,name,ORANGE if w.host else CYAN,24)
     for j in range(5):d.circle(580+j*20,745,5,CYAN if j<w.hp else (44,61,75))
     ability={'ram':'조준 + 클릭: 돌진 / 무게 3','gun':'조준 + 클릭: 5초 예약 폭격 / 무게 2',
-             'mag':'클릭: 당기기 · 우클릭: 밀기/근처 화살 반사','spider':'클릭: 웹 · 빈 바닥: 화살 방벽'}.get(w.host,'Space: 짧은 스텝 / E: 기체 탑승 / 무게 0')
+             'mag':'클릭: 적 모으기 · 우클릭: 밀어내기','spider':'클릭: 웹 · 빈 바닥: 화살 차단/드론 덫'}.get(w.host,'Space: 짧은 스텝 / E: 기체 탑승 / 무게 0')
     d.text(465,707,ability,MUTED,14)
     d.text(950,742,f'{w.time:05.1f}s',MUTED,18)
     if w.boss and w.boss.hp>0:
@@ -353,10 +353,10 @@ def help_screen(d):
         ('돌진형 / 3','클릭 또는 Space: 고정 방향 돌진. 장갑 파괴, 균열벽 돌파, 압력판 고정.'),
         ('포격형 / 2','위치를 지정하면 5초 뒤 폭격. 몸에서 내려도 예약은 유지됩니다.'),
         ('자석형 / 2','클릭/Space 유지: 앞쪽 적·물체 당기기. 우클릭: 밀어내기. 장갑 적은 안 끌립니다.'),
-        ('거미형 / 1','구덩이를 건너고, 고리·초록 릴레이·적에 클릭해 웹 사용.'),
+        ('거미형 / 1','바닥 클릭: 2.5초 화살 차단·드론 덫. 고리·릴레이 조준: 웹 이동·전원 연결.'),
         ('생각할 시간','Tab: 전술 일시정지 · F1: 방별 힌트 · Z: 방 안에서 이전 행동으로 되돌리기'),
         ('다시 시도','R: 현재 방 재시작 · Esc: 일시정지 · Backspace: 메뉴 · F2: 피해 없는 연습'),
-        ('중요','빈 몸도 무게가 있습니다. 폭격은 남겨 둔 기체도 파괴합니다. 배치부터 계획하세요.')]
+        ('중요','화살은 벽·기체를 관통! 웹으로 차단. 묶인 적과 접촉하거나 내 폭격에 맞아도 피해.')]
     for i,(title,body) in enumerate(lines):
         y=553-i*46;d.text(105,y,title,ORANGE,16);d.text(255,y,body,WHITE,16)
     d.text(105,148,'H 닫기 · 진행은 일반 모드 클리어 시 자동 저장됩니다.',MUTED,16)
