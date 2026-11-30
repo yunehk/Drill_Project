@@ -412,18 +412,17 @@ class Arena(CampaignRules):
                 else:alive.append(s)
                 continue
             s.x+=s.vx*dt;s.y+=s.vy*dt
-            if s.life<=0 or not self.allowed(s.x,s.y,s.radius,"projectile"):continue
-            if s.owner in ('edge_arrow','reflected_arrow'):
-                if s.team=='enemy' and self.web_screen and distance((s.x,s.y),self.web_screen[:2])<65+s.radius:
+            if s.life<=0:continue
+            if s.owner=='edge_arrow':
+                # Environmental arrows ignore walls and chassis. Only webs
+                # intercept them; occupied bodies still take ordinary damage.
+                if not (40<s.x<1060 and 140<s.y<654):continue
+                if self.web_screen and distance((s.x,s.y),self.web_screen[:2])<65+s.radius:
                     self.emit('web',s.x,s.y);continue
-                if s.team=='player':
-                    target=next((d for d in self.drones if d.hp>0 and distance((s.x,s.y),d.pos)<d.radius+s.radius),None)
-                    if target:
-                        if target.armor:target.armor=False;target.stun=2.;self.emit('impact',*target.pos)
-                        else:target.hp=0;self.stats['kills']+=1;self.emit('break',*target.pos)
-                        continue
-                if s.team=='player' and self.boss and self.boss.hp>0 and distance((s.x,s.y),self.boss.pos)<self.boss.radius+s.radius:
-                    self.expose_boss();continue
+                if distance((s.x,s.y),self.pos)<self.radius+s.radius:
+                    self.hurt();continue
+                alive.append(s);continue
+            if not self.allowed(s.x,s.y,s.radius,"projectile"):continue
             # Empty bodies remain physical cover, as in the original shells.
             blocked=any(m.state in ('empty','stun') and distance((s.x,s.y),m.pos)<m.radius+s.radius
                         for m in self.machines.values())

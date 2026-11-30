@@ -33,26 +33,37 @@ class EnvironmentArrowTests(unittest.TestCase):
         w.perform_ability(m,Input(aim=(470,330)))
         self.assertIsNotNone(w.web_screen)
 
-    def test_reflected_arrow_kills_normal_room_drone(self):
-        w=Arena(stage=3);d=w.drones[0]
-        w.shots=[Shot(d.x,d.y,310,0,'player','reflected_arrow')]
-        w._projectiles(.001)
-        self.assertEqual(d.hp,0);self.assertEqual(w.stats['kills'],1)
-
-    def test_cover_stops_environment_arrow(self):
+    def test_cover_does_not_stop_environment_arrow(self):
         w=Arena(stage=1)
         w.shots=[Shot(490,200,310,0,'enemy','edge_arrow')]
-        w._projectiles(.001);self.assertFalse(w.shots)
+        w._projectiles(.001);self.assertEqual(len(w.shots),1)
 
-    def test_magnet_returns_close_arrow_and_opens_boss_without_hp_damage(self):
-        w=Arena(stage=7);w.board(w.machines['mag']);m=w.machines['mag']
-        m.x,m.y=600,390;w.x,w.y=m.pos
-        s=Shot(645,390,-310,0,'enemy','edge_arrow');w.shots=[s]
+    def test_magnet_cannot_reflect_environment_arrow(self):
+        w=Arena(stage=7);m=w.machines['mag']
+        s=Shot(m.x+80,m.y,-310,0,'enemy','edge_arrow');w.shots=[s]
         w.magnetic_field(m,w.boss.pos,True)
-        self.assertEqual(s.team,'player');self.assertGreater(s.vx,0)
-        for _ in range(40):w._projectiles(1/120)
-        self.assertGreater(w.boss.exposed,0);self.assertEqual(w.boss.hp,3)
-        self.assertFalse(w.shots)
+        self.assertEqual(s.team,'enemy');self.assertEqual(s.vx,-310)
+        self.assertEqual(s.owner,'edge_arrow');self.assertEqual(w.boss.exposed,0)
+
+    def test_web_holds_drone_until_screen_expires(self):
+        w=Arena(stage=3);d=w.drones[0];w.drones=[d]
+        d.x,d.y=740,390;d.anchor=(820,390);w.web_screen=[740,390,.6]
+        w.update(.4);self.assertAlmostEqual(d.x,740);self.assertGreater(d.stun,0)
+        w.update(.5);self.assertIsNone(w.web_screen);self.assertGreater(d.x,740)
+
+    def test_webbed_drone_still_deals_contact_damage(self):
+        w=Arena(stage=3);d=w.drones[0];d.x,d.y=w.pos
+        w.web_screen=[w.x,w.y,2.5];hp=w.hp
+        w.update(.01);self.assertEqual(w.hp,hp-1);self.assertGreater(d.stun,0)
+
+    def test_web_does_not_make_player_immune_to_own_blast(self):
+        from shellgame.takeover_entities import Bomb
+        w=Arena(stage=3);w.web_screen=[w.x,w.y,2.5];hp=w.hp
+        w.detonate(Bomb(*w.pos));self.assertEqual(w.hp,hp-1)
+
+    def test_ordinary_bullets_still_stop_at_cover(self):
+        w=Arena(stage=1);w.shots=[Shot(490,200,310,0,'enemy','drone')]
+        w._projectiles(.001);self.assertFalse(w.shots)
 
     def test_out_of_range_arrow_cannot_be_reflected(self):
         w=Arena(stage=7);m=w.machines['mag']
@@ -72,13 +83,13 @@ class EnvironmentArrowTests(unittest.TestCase):
         w.perform_ability(m,Input(aim=w.boss.pos))
         self.assertGreaterEqual(w.boss.cooldown,3);self.assertEqual(w.arrow_timer,before)
 
-    def test_arrow_hurts_core_and_empty_body_blocks_it(self):
+    def test_arrow_hurts_core_but_passes_empty_body(self):
         w=Arena(stage=7);hp=w.hp
         w.shots=[Shot(w.x,w.y,310,0,'enemy','edge_arrow')]
         w._projectiles(.001);self.assertEqual(w.hp,hp-1)
         m=w.machines['ram'];hp=w.hp
         w.shots=[Shot(m.x,m.y,310,0,'enemy','edge_arrow')]
-        w._projectiles(.001);self.assertFalse(w.shots);self.assertEqual(w.hp,hp)
+        w._projectiles(.001);self.assertEqual(len(w.shots),1);self.assertEqual(w.hp,hp)
 
     def test_undo_restores_warning_and_web_state(self):
         w=Arena(stage=7);w.arrow_timer=.5;w.edge_arrows(.01)

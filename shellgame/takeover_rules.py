@@ -102,7 +102,7 @@ class CampaignRules:
         if self.level.goal=='boss':
             if self.boss.hp<=0:return 'EXIT','관리자 정지! 본체로 오른쪽 출구를 통과하세요'
             if self.boss.exposed>0:return 'HIT',f'방패 해제 {self.boss.exposed:.1f}초 · 예약 폭격을 명중시키세요'
-            return 'BOSS','돌진·전지·화살 반사로 방패 해제 → 예약 폭격 / 웹으로 화살 방어'
+            return 'BOSS','돌진·전지로 방패 해제 → 예약 폭격 / 거미줄로 관통 화살 방어'
         if self.level.goal=='purge':
             alive=sum(d.hp>0 for d in self.drones)
             if alive:return 'COMBO',f'예약 폭격 + 자석 연계 · 움직이는 경비 드론 {alive}기 남음'
@@ -164,22 +164,12 @@ class CampaignRules:
             if self.level.arrow_interval and distance(m.pos,c.aim)<=300 and clear_at(*c.aim,12,self.walls) and clear_path(m.pos,c.aim,1,self.walls):
                 self.web_screen=[c.aim[0],c.aim[1],2.5]
                 self.web_line=(m.pos,c.aim);self.web_flash=.4;m.cooldown=1.8
-                self.emit('web',*c.aim,message='2.5초 거미줄 방벽! 화살을 막으며 안전한 이동 경로를 만드세요')
+                self.emit('web',*c.aim,message='2.5초 거미줄! 관통 화살을 막고 들어온 드론을 붙잡습니다. 접촉과 폭격은 피하세요')
                 return
             self.message='거미형: 고리·릴레이·적 조준 / 빈 바닥에 클릭해 화살 방벽';self.message_time=2
 
     def magnetic_field(self,m,aim,repel=False):
         direction=unit(aim[0]-m.x,aim[1]-m.y)
-        if repel:
-            # A short range timing action: aim the returned arrow at any target.
-            for shot in self.shots:
-                if shot.team!='enemy' or shot.owner!='edge_arrow':continue
-                if distance(m.pos,(shot.x,shot.y))>150:continue
-                if not clear_path(m.pos,(shot.x,shot.y),2,self.walls):continue
-                ux,uy=unit(aim[0]-shot.x,aim[1]-shot.y)
-                shot.vx,shot.vy=ux*390,uy*390
-                shot.team='player';shot.owner='reflected_arrow';shot.life=4.
-                self.emit('magnet',shot.x,shot.y,message='화살 반사! 관리자에게 맞히면 방패가 열립니다')
         candidates=[d for d in self.drones if d.hp>0 and not d.armor]
         candidates += [c for c in self.crates if c.alive]
         candidates += [a for a in self.machines.values() if a is not m and a.state in ('empty','stun')]
@@ -284,6 +274,9 @@ class CampaignRules:
                 self.move(d,d.vx*dt,d.vy*dt,d.radius);d.vx*=max(0,1-3*dt);d.vy*=max(0,1-3*dt)
             # Metal bodies remain dangerous even when magnetized or webbed.
             if distance(self.pos,d.pos)<self.radius+d.radius:self.hurt()
+            if self.web_screen and distance(d.pos,self.web_screen[:2])<65+d.radius:
+                d.stun=max(d.stun,.12)
+                d.vx=d.vy=0.
             if d.stun>0:d.windup=0.
             if d.stun<=0:
                 target=(d.anchor[0]+math.cos(d.phase*1.3)*42,d.anchor[1]+math.sin(d.phase*1.3)*32)
