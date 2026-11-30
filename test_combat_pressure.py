@@ -37,9 +37,9 @@ class CombatPressureTests(unittest.TestCase):
             actor=w.machines[host] if host else w;hp=actor.hp
             w.detonate(Bomb(*w.pos));self.assertEqual(actor.hp,hp-1)
 
-    def test_boss_fires_fan_with_announced_ground_strike(self):
+    def test_boss_ground_attack_is_separate_from_environment_arrows(self):
         w=Arena(stage=7);w.boss.cooldown=0;w.update(.01)
-        self.assertEqual(len([s for s in w.shots if s.owner=='guardian']),3)
+        self.assertFalse(any(s.owner in ('guardian','edge_arrow') for s in w.shots))
         self.assertTrue(any(b.team=='enemy' and b.timer>2 for b in w.bombs))
 
 if __name__=='__main__':unittest.main()
