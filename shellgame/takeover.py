@@ -416,6 +416,12 @@ class Arena(CampaignRules):
             if s.owner in ('edge_arrow','reflected_arrow'):
                 if s.team=='enemy' and self.web_screen and distance((s.x,s.y),self.web_screen[:2])<65+s.radius:
                     self.emit('web',s.x,s.y);continue
+                if s.team=='player':
+                    target=next((d for d in self.drones if d.hp>0 and distance((s.x,s.y),d.pos)<d.radius+s.radius),None)
+                    if target:
+                        if target.armor:target.armor=False;target.stun=2.;self.emit('impact',*target.pos)
+                        else:target.hp=0;self.stats['kills']+=1;self.emit('break',*target.pos)
+                        continue
                 if s.team=='player' and self.boss and self.boss.hp>0 and distance((s.x,s.y),self.boss.pos)<self.boss.radius+s.radius:
                     self.expose_boss();continue
             # Empty bodies remain physical cover, as in the original shells.

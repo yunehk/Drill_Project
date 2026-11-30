@@ -269,7 +269,7 @@ def hud(d,w,paused=False,help_open=False,muted=False,shake=True):
     d.text(465,742,name,ORANGE if w.host else CYAN,24)
     for j in range(5):d.circle(580+j*20,745,5,CYAN if j<w.hp else (44,61,75))
     ability={'ram':'조준 + 클릭: 돌진 / 무게 3','gun':'조준 + 클릭: 5초 예약 폭격 / 무게 2',
-             'mag':'클릭: 당기기 · 우클릭: 밀기/근처 화살 반사','spider':'클릭: 웹 · 마지막 방 빈 바닥: 화살 방벽'}.get(w.host,'Space: 짧은 스텝 / E: 기체 탑승 / 무게 0')
+             'mag':'클릭: 당기기 · 우클릭: 밀기/근처 화살 반사','spider':'클릭: 웹 · 빈 바닥: 화살 방벽'}.get(w.host,'Space: 짧은 스텝 / E: 기체 탑승 / 무게 0')
     d.text(465,707,ability,MUTED,14)
     d.text(950,742,f'{w.time:05.1f}s',MUTED,18)
     if w.boss and w.boss.hp>0:

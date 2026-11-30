@@ -16,10 +16,33 @@ class EnvironmentArrowTests(unittest.TestCase):
             self.assertEqual((s.x,s.y),start)
             self.assertEqual(w.arrow_side,side+1)
 
-    def test_other_stages_do_not_gain_environment_arrows(self):
-        for stage in range(7):
-            w=Arena(stage=stage);w.edge_arrows(10)
-            self.assertFalse(w.shots);self.assertIsNone(w.arrow_warning)
+    def test_first_stage_is_safe_and_all_later_rooms_have_arrows(self):
+        w=Arena(stage=0);w.edge_arrows(10)
+        self.assertFalse(w.shots);self.assertIsNone(w.arrow_warning)
+        intervals=[]
+        for stage in range(1,8):
+            w=Arena(stage=stage);interval=w.level.arrow_interval
+            intervals.append(interval);w.edge_arrows(interval-.5)
+            self.assertIsNotNone(w.arrow_warning);self.assertFalse(w.shots)
+            w.edge_arrows(.6);self.assertEqual(w.shots[-1].owner,'edge_arrow')
+            self.assertEqual(w.arrow_timer,interval)
+        self.assertEqual(intervals,sorted(intervals,reverse=True))
+
+    def test_spider_can_place_web_in_normal_room(self):
+        w=Arena(stage=5);m=w.machines['spider']
+        w.perform_ability(m,Input(aim=(470,330)))
+        self.assertIsNotNone(w.web_screen)
+
+    def test_reflected_arrow_kills_normal_room_drone(self):
+        w=Arena(stage=3);d=w.drones[0]
+        w.shots=[Shot(d.x,d.y,310,0,'player','reflected_arrow')]
+        w._projectiles(.001)
+        self.assertEqual(d.hp,0);self.assertEqual(w.stats['kills'],1)
+
+    def test_cover_stops_environment_arrow(self):
+        w=Arena(stage=1)
+        w.shots=[Shot(490,200,310,0,'enemy','edge_arrow')]
+        w._projectiles(.001);self.assertFalse(w.shots)
 
     def test_magnet_returns_close_arrow_and_opens_boss_without_hp_damage(self):
         w=Arena(stage=7);w.board(w.machines['mag']);m=w.machines['mag']

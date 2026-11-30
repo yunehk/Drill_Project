@@ -6,7 +6,7 @@ from .takeover_levels import WEIGHTS
 
 class CampaignRules:
     def init_devices(self):
-        self.arrow_timer=4.6
+        self.arrow_timer=self.level.arrow_interval
         self.arrow_side=0
         self.arrow_warning=None
         self.web_screen=None
@@ -161,12 +161,12 @@ class CampaignRules:
                 m.cooldown=2.8;self.web_line=(m.pos,self.boss.pos);self.web_flash=.5
                 self.emit('web',*self.boss.pos,message='관리자 포격 준비를 지연했습니다. 가장자리 화살은 계속 날아옵니다')
                 return
-            if self.level.boss and distance(m.pos,c.aim)<=300 and clear_at(*c.aim,12,self.walls) and clear_path(m.pos,c.aim,1,self.walls):
+            if self.level.arrow_interval and distance(m.pos,c.aim)<=300 and clear_at(*c.aim,12,self.walls) and clear_path(m.pos,c.aim,1,self.walls):
                 self.web_screen=[c.aim[0],c.aim[1],2.5]
                 self.web_line=(m.pos,c.aim);self.web_flash=.4;m.cooldown=1.8
                 self.emit('web',*c.aim,message='2.5초 거미줄 방벽! 화살을 막으며 안전한 이동 경로를 만드세요')
                 return
-            self.message='거미형: 고리·릴레이·적 조준 / 마지막 방: 빈 바닥에 클릭해 화살 방벽';self.message_time=2
+            self.message='거미형: 고리·릴레이·적 조준 / 빈 바닥에 클릭해 화살 방벽';self.message_time=2
 
     def magnetic_field(self,m,aim,repel=False):
         direction=unit(aim[0]-m.x,aim[1]-m.y)
@@ -331,7 +331,7 @@ class CampaignRules:
 
     def edge_arrows(self,dt):
         # Independent arena hazard. Safety relays only disable turret/laser.
-        if not self.level.boss or self.boss.hp<=0:
+        if not self.level.arrow_interval or (self.boss and self.boss.hp<=0):
             self.arrow_warning=None
             return
         self.arrow_timer-=dt
@@ -345,4 +345,4 @@ class CampaignRules:
             ux,uy=unit(target[0]-start[0],target[1]-start[1])
             self.shots.append(Shot(*start,ux*310,uy*310,'enemy','edge_arrow',6.,5.))
             self.emit('throw',*start)
-            self.arrow_warning=None;self.arrow_side+=1;self.arrow_timer=4.6
+            self.arrow_warning=None;self.arrow_side+=1;self.arrow_timer=self.level.arrow_interval

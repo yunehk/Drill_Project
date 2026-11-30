@@ -25,6 +25,7 @@ class Stage:
     recover_bodies: bool = True
     boss: bool = False
     hints: tuple = ()
+    arrow_interval: float = 0.
 
 SLIT=((970,148,25,218),(970,410,25,236))
 STAGES=(
@@ -36,13 +37,13 @@ STAGES=(
               '출구 틈은 본체만 통과합니다. 이동키+E로 원하는 쪽에 내리세요.')),
     Stage('5초 뒤의 한 발','폭격은 예약이다. 몸을 떠나도 명령은 남는다.',
           ((145,310,34,160),(485,148,40,160),(485,500,40,146))+SLIT,
-          (('ram',590,390),('gun',745,350)),hints=(
+          (('ram',590,390),('gun',745,350)),arrow_interval=8.,hints=(
               '돌진형으로 포격형의 장갑을 깨세요.',
               '포격형은 조준한 위치에 5초 뒤 폭격합니다. 내린 뒤에도 취소되지 않습니다.',
               'Tab으로 생각을 정리하고, Z로 방 안의 이전 행동을 되돌릴 수 있습니다.')),
     Stage('교차 사격','무작정 빠르기보다, 안전한 순간을 고른다.',
           ((105,310,34,160),(470,290,45,125))+SLIT,
-          (('ram',580,390),('gun',745,505)),'gun',2.8,4.5,(610,250,24,290),hints=(
+          (('ram',580,390),('gun',745,505)),'gun',2.8,4.5,(610,250,24,290),arrow_interval=7.,hints=(
               '중앙 엄폐물도 돌진형을 기절시키는 데 쓸 수 있습니다.',
               '레이저는 노란 예고 뒤 빨갛게 켜집니다. 꺼진 동안 건너세요.',
               '빈 기체는 직선 탄을 막습니다. 회수할 몸의 위치를 생각하세요.')),
@@ -50,7 +51,7 @@ STAGES=(
           ((490,148,28,130),(490,520,28,126))+SLIT,
           (('gun',345,390),('mag',650,390)),empty=('gun','mag'),required=('gun','mag'),
           drones=((795,335,False,'patrol'),(800,445,False,'patrol')),
-          goal='purge',hints=(
+          goal='purge',arrow_interval=6.5,hints=(
               '움직이는 경비 드론 2기를 처리하면 출구 전원이 켜집니다.',
               '폭격을 예약하고 E로 내린 뒤 자석형으로 갈아타세요.',
               '자석으로 당긴 적도 접촉 피해를 줍니다. 폭격을 예약하고, 닿기 전에 우클릭으로 밀치거나 이동하세요.')),
@@ -59,7 +60,7 @@ STAGES=(
           (('ram',565,390),('gun',465,290),('mag',320,230)),
           empty=('mag',),required=('ram','gun'),plates=((420,535,3),),
           doors=((600,148,26,498,0),),powered_gate=True,recover_bodies=False,
-          crates=((320,510,1,False),),hints=(
+          crates=((320,510,1,False),),arrow_interval=6.,hints=(
               '압력판은 무게 3이 필요합니다. 본체는 무게가 없습니다.',
               '돌진형의 무게는 3. 먼저 포격형 장갑을 깬 뒤 돌진형을 압력판에 남기세요.',
               '압력판 전원이 켜져 있어야 출구벽을 부술 수 있습니다. 핵심 몸을 폭격하지 마세요. Z로 복구 가능.')),
@@ -67,7 +68,7 @@ STAGES=(
           ((150,180,30,100),)+SLIT,
           (('spider',430,390),('gun',750,470)),empty=('spider','gun'),required=('spider','gun'),
           pits=((555,148,85,498),),anchors=((740,390),(455,390)),relays=((730,235),),
-          powered_gate=True,hints=(
+          powered_gate=True,arrow_interval=5.5,hints=(
               '검은 정비 구덩이는 거미형만 건널 수 있습니다.',
               '거미형으로 고리를 조준해 클릭하면 웹 이동. 초록 릴레이를 웹으로 맞히면 전원이 켜집니다.',
               '건너편 릴레이를 켜고 육지에서 포격형으로 교체하세요. 구덩이 위에서는 안전하게 내릴 수 없습니다.')),
@@ -77,14 +78,14 @@ STAGES=(
           empty=('ram','gun','mag','spider'),required=(),
           plates=((410,535,3),(755,245,2)),doors=((585,148,26,498,0),),
           relays=((735,560),),powered_gate=True,recover_bodies=False,
-          crates=((315,510,1,False),),hints=(
+          crates=((315,510,1,False),),arrow_interval=5.,hints=(
               '출구에는 압력판 두 개와 웹 릴레이의 전원이 모두 필요합니다.',
               '돌진형을 왼쪽 압력판에 남겨 통로를 열고, 건너편에서 거미형으로 릴레이를 켜세요.',
               '오른쪽 무게 2는 자석형이나 포격형으로 만들 수 있습니다. 어떤 몸을 남길지 선택하세요.')),
     Stage('정원의 심장','가진 몸을 모두 쓰기보다, 필요한 연결을 찾는다.',
           ((250,148,35,125),(250,515,35,131))+SLIT,
           (('ram',435,390),('gun',480,505),('mag',450,260),('spider',335,560)),
-          empty=('ram','gun','mag','spider'),required=(),boss=True,goal='boss',
+          empty=('ram','gun','mag','spider'),required=(),boss=True,goal='boss',arrow_interval=4.6,
           turret_interval=4.5,turret_delay=6.,laser=(610,240,20,300),
           relays=((470,200),(740,565)),anchors=((700,540),(460,240)),
           crates=((570,285,1,True),(580,490,1,True)),hints=(
