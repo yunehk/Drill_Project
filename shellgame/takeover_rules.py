@@ -6,6 +6,10 @@ from .takeover_levels import WEIGHTS
 
 class CampaignRules:
     def init_devices(self):
+        self.arrow_timer=4.6
+        self.arrow_side=0
+        self.arrow_warning=None
+        self.web_screen=None
         self.bombs=[]
         self.broken_gate=set()
         self.drones=[Drone(x,y,armor,mode,anchor=(x,y),phase=i*2)
@@ -98,7 +102,7 @@ class CampaignRules:
         if self.level.goal=='boss':
             if self.boss.hp<=0:return 'EXIT','관리자 정지! 본체로 오른쪽 출구를 통과하세요'
             if self.boss.exposed>0:return 'HIT',f'방패 해제 {self.boss.exposed:.1f}초 · 예약 폭격을 명중시키세요'
-            return 'BOSS','돌진 또는 전지로 방패 해제 → 예약 폭격 / 웹 릴레이로 방해 장치 정지'
+            return 'BOSS','돌진·전지·화살 반사로 방패 해제 → 예약 폭격 / 웹으로 화살 방어'
         if self.level.goal=='purge':
             alive=sum(d.hp>0 for d in self.drones)
             if alive:return 'COMBO',f'예약 폭격 + 자석 연계 · 움직이는 경비 드론 {alive}기 남음'
@@ -152,10 +156,30 @@ class CampaignRules:
                 if enemy.hp>0 and distance(c.aim,enemy.pos)<42 and distance(m.pos,enemy.pos)<330 and clear_path(m.pos,enemy.pos,1,self.walls):
                     enemy.stun=3.2;m.cooldown=.7;self.web_line=(m.pos,enemy.pos);self.web_flash=.4
                     self.emit('web',*enemy.pos);return
-            self.message='거미형: 고리·초록 릴레이·경비 드론을 조준하세요';self.message_time=2
+            if self.boss and self.boss.hp>0 and distance(c.aim,self.boss.pos)<65 and distance(m.pos,self.boss.pos)<350 and clear_path(m.pos,self.boss.pos,1,self.walls):
+                self.boss.cooldown=max(self.boss.cooldown,3.)
+                m.cooldown=2.8;self.web_line=(m.pos,self.boss.pos);self.web_flash=.5
+                self.emit('web',*self.boss.pos,message='관리자 포격 준비를 지연했습니다. 가장자리 화살은 계속 날아옵니다')
+                return
+            if self.level.boss and distance(m.pos,c.aim)<=300 and clear_at(*c.aim,12,self.walls) and clear_path(m.pos,c.aim,1,self.walls):
+                self.web_screen=[c.aim[0],c.aim[1],2.5]
+                self.web_line=(m.pos,c.aim);self.web_flash=.4;m.cooldown=1.8
+                self.emit('web',*c.aim,message='2.5초 거미줄 방벽! 화살을 막으며 안전한 이동 경로를 만드세요')
+                return
+            self.message='거미형: 고리·릴레이·적 조준 / 마지막 방: 빈 바닥에 클릭해 화살 방벽';self.message_time=2
 
     def magnetic_field(self,m,aim,repel=False):
         direction=unit(aim[0]-m.x,aim[1]-m.y)
+        if repel:
+            # A short range timing action: aim the returned arrow at any target.
+            for shot in self.shots:
+                if shot.team!='enemy' or shot.owner!='edge_arrow':continue
+                if distance(m.pos,(shot.x,shot.y))>150:continue
+                if not clear_path(m.pos,(shot.x,shot.y),2,self.walls):continue
+                ux,uy=unit(aim[0]-shot.x,aim[1]-shot.y)
+                shot.vx,shot.vy=ux*390,uy*390
+                shot.team='player';shot.owner='reflected_arrow';shot.life=4.
+                self.emit('magnet',shot.x,shot.y,message='화살 반사! 관리자에게 맞히면 방패가 열립니다')
         candidates=[d for d in self.drones if d.hp>0 and not d.armor]
         candidates += [c for c in self.crates if c.alive]
         candidates += [a for a in self.machines.values() if a is not m and a.state in ('empty','stun')]
@@ -232,6 +256,10 @@ class CampaignRules:
 
     def campaign_step(self,dt,c):
         self.step_dt=dt;self.beams=[];self.magnet_active=False
+        if self.web_screen:
+            self.web_screen[2]-=dt
+            if self.web_screen[2]<=0:self.web_screen=None
+        self.edge_arrows(dt)
         self.web_flash=max(0,self.web_flash-dt)
         self.used_practice |= self.practice
         for burst in self.detonations:burst[3]-=dt
@@ -299,10 +327,22 @@ class CampaignRules:
                     # generous warning rather than a denser bullet curtain.
                     p=(clamp(self.x+90,80,1030),clamp(self.y+60,180,620))
                     self.reserve_bomb(boss.pos,p,'enemy',3.5,60)
-                # Aimed fan complements delayed ground strikes; gaps remain
-                # traversable and projectiles are stopped by ordinary cover.
-                angle=math.atan2(self.y-boss.y,self.x-boss.x)
-                for offset in (-.28,0.,.28):
-                    target=(boss.x+math.cos(angle+offset)*300,boss.y+math.sin(angle+offset)*300)
-                    self.fire(boss.pos,target,'enemy','guardian')
                 boss.cooldown=4.8
+
+    def edge_arrows(self,dt):
+        # Independent arena hazard. Safety relays only disable turret/laser.
+        if not self.level.boss or self.boss.hp<=0:
+            self.arrow_warning=None
+            return
+        self.arrow_timer-=dt
+        if self.arrow_timer<=.9 and self.arrow_warning is None:
+            side=self.arrow_side%4
+            start=((60,self.y),(self.x,634),(1040,self.y),(self.x,160))[side]
+            self.arrow_warning=(start,self.pos)
+        if self.arrow_timer<=0:
+            from .takeover import Shot
+            start,target=self.arrow_warning
+            ux,uy=unit(target[0]-start[0],target[1]-start[1])
+            self.shots.append(Shot(*start,ux*310,uy*310,'enemy','edge_arrow',6.,5.))
+            self.emit('throw',*start)
+            self.arrow_warning=None;self.arrow_side+=1;self.arrow_timer=4.6
