@@ -78,10 +78,11 @@ def run_stage(stage,observer=None):
         d.until(lambda:w.gate_open,timeout=7);d.exit()
     elif stage==3:
         d.board('gun');d.attack((750,390));d.leave((1,0));d.board('mag')
-        d.until(lambda:any(b.team=='player' and b.timer<.85 for b in w.bombs),timeout=6)
-        d.wait(.4,Input(aim=(800,390),held=True))
-        d.walk((600,390))
-        d.until(lambda:w.gate_open,timeout=3)
+        d.wait(.15,Input(aim=(800,390),held=True))
+        d.walk((610,390),aim=(800,390),held=True);d.leave((0,1))
+        d.board('spider');d.attack((735,390))
+        assert w.web_screen is not None
+        d.walk((600,470));d.until(lambda:w.gate_open,timeout=7)
         d.exit()
     elif stage==4:
         d.dodge_and_take_ram();d.attack(w.machines['gun'].pos);d.wait(.6)
