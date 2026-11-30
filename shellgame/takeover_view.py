@@ -226,7 +226,26 @@ def arena(d,w,aim):
             if target:
                 ring(d,*target.pos,45+math.sin(t*7)*3,CYAN);dotted(d,w.pos,target.pos,CYAN)
                 d.text(target.x-38,target.y+68,'E 몸 탈취',CYAN,16)
+        if w.arrow_warning:
+            start,target=w.arrow_warning
+            dotted(d,start,target,GOLD,15);ring(d,*start,22+math.sin(t*16)*4,GOLD)
+            d.text(max(60,min(950,start[0]-35)),max(175,min(610,start[1]+22)),'화살 예고',GOLD,14)
+        if w.web_screen:
+            wx,wy,remaining=w.web_screen
+            ring(d,wx,wy,65,PURPLE)
+            for angle in range(0,180,30):
+                ux,uy=math.cos(math.radians(angle)),math.sin(math.radians(angle))
+                d.line(wx-ux*65,wy-uy*65,wx+ux*65,wy+uy*65,PURPLE)
+            d.text(wx-35,wy+75,f'웹 {remaining:.1f}s',PURPLE,14)
         for shot in w.shots:
+            if shot.owner in ('edge_arrow','reflected_arrow'):
+                c=CYAN if shot.team=='player' else GOLD
+                length=math.hypot(shot.vx,shot.vy) or 1;ux,uy=shot.vx/length,shot.vy/length
+                x,y=shot.x,shot.y
+                d.line(x-ux*28,y-uy*28,x,y,c)
+                d.line(x,y,x-ux*11-uy*7,y-uy*11+ux*7,c)
+                d.line(x,y,x-ux*11+uy*7,y-uy*11-ux*7,c)
+                continue
             d.line(shot.x-shot.vx*.04,shot.y-shot.vy*.04,shot.x,shot.y,RED)
             d.circle(shot.x,shot.y,5,RED);d.circle(shot.x,shot.y,2,GOLD)
         for x,y,r,lifetime,team in w.detonations:
@@ -250,7 +269,7 @@ def hud(d,w,paused=False,help_open=False,muted=False,shake=True):
     d.text(465,742,name,ORANGE if w.host else CYAN,24)
     for j in range(5):d.circle(580+j*20,745,5,CYAN if j<w.hp else (44,61,75))
     ability={'ram':'조준 + 클릭: 돌진 / 무게 3','gun':'조준 + 클릭: 5초 예약 폭격 / 무게 2',
-             'mag':'클릭 유지: 당기기 · 우클릭: 밀기 / 무게 2','spider':'고리·릴레이·적 조준 + 클릭: 웹 / 무게 1'}.get(w.host,'Space: 짧은 스텝 / E: 기체 탑승 / 무게 0')
+             'mag':'클릭: 당기기 · 우클릭: 밀기/근처 화살 반사','spider':'클릭: 웹 · 마지막 방 빈 바닥: 화살 방벽'}.get(w.host,'Space: 짧은 스텝 / E: 기체 탑승 / 무게 0')
     d.text(465,707,ability,MUTED,14)
     d.text(950,742,f'{w.time:05.1f}s',MUTED,18)
     if w.boss and w.boss.hp>0:
